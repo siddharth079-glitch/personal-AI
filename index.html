@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CareNest — Health + Smart Home</title>
+
+<!-- Inter font (modern, clean) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<!-- Chart.js for tiny charts -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+  :root{
+    --bg:#0b0f19;           /* background */
+    --bg-2:#0b1220;
+    --card:#121827;         /* card surface */
+    --muted:#94a3b8;        /* text-muted */
+    --text:#e2e8f0;         /* text */
+    --brand:#22d3ee;        /* cyan */
+    --brand2:#a78bfa;       /* violet */
+    --chip:#1f2937;         /* chip bg */
+    --ok:#22c55e;           /* green */
+    --warn:#f59e0b;         /* amber */
+    --bad:#ef4444;          /* red */
+    --border:rgba(148,163,184,.14);
+    --radius:16px;
+    --shadow:0 10px 22px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial;
+    background:linear-gradient(180deg,var(--bg) 0%, var(--bg-2) 100%);
+    color:var(--text);
+  }
+
+  .app{
+    display:grid; grid-template-columns:280px 1fr; min-height:100vh;
+  }
+  aside{
+    background:rgba(18,24,39,.7);
+    backdrop-filter:saturate(150%) blur(8px);
+    border-right:1px solid var(--border);
+    padding:22px;
+    position:sticky; top:0; height:100vh;
+  }
+  .logo{display:flex;gap:10px;align-items:center;font-weight:800;letter-spacing:.2px}
+  .logo .dot{width:12px;height:12px;border-radius:999px;background:conic-gradient(from 180deg,var(--brand),var(--brand2));box-shadow:0 0 20px rgba(34,211,238,.7)}
+  nav{margin-top:22px;display:grid;gap:8px}
+  .link{padding:12px 14px;border-radius:12px;color:var(--text);text-decoration:none;display:flex;gap:10px;align-items:center;border:1px solid transparent}
+  .link:hover{background:#0f1626}
+  .link.active{background:linear-gradient(135deg,rgba(34,211,238,.14),rgba(167,139,250,.14));border-color:rgba(34,211,238,.25)}
+  .credits{margin-top:auto;color:var(--muted);font-size:12px;opacity:.9}
+
+  main{padding:26px 26px 60px}
+  .topbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .search{flex:1;min-width:240px;display:flex;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 12px;gap:8px}
+  .search input{flex:1;background:transparent;border:0;outline:0;color:var(--text)}
+  .chip{background:var(--chip);border:1px solid var(--border);padding:8px 12px;border-radius:999px;color:var(--muted);font-size:12px}
+  .btn{appearance:none;border:0;border-radius:12px;padding:10px 14px;background:linear-gradient(135deg,rgba(34,211,238,.18),rgba(167,139,250,.18));color:var(--text);font-weight:600;cursor:pointer}
+  .btn:active{transform:translateY(1px)}
+
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;margin-top:18px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+  .card h3{margin:0 0 8px 0;font-size:16px}
+  .muted{color:var(--muted)}
+  .metric{font-weight:800;font-size:28px}
+  .badge{padding:4px 8px;border-radius:999px;font-size:12px;border:1px solid var(--border);color:var(--muted)}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+  .switch{--h:28px;position:relative;width:56px;height:var(--h);background:#111827;border-radius:999px;border:1px solid rgba(148,163,184,.3);cursor:pointer;display:inline-flex;align-items:center;padding:2px;transition:.2s}
+  .switch .knob{position:absolute;left:2px;top:2px;width:24px;height:24px;border-radius:999px;background:#374151;transition:.25s}
+  .switch.on{background:linear-gradient(135deg,var(--brand),var(--brand2));}
+  .switch.on .knob{left:30px;background:#0b0f19}
+
+  .list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .list li{display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:12px;background:#0f1626;border:1px solid var(--border)}
+  .kpi{display:flex;gap:8px;align-items:baseline}
+
+  .chat{max-height:300px;overflow:auto;border-radius:12px;border:1px solid var(--border);background:#0b1220;padding:12px;display:grid;gap:8px}
+  .bubble{padding:10px 12px;border-radius:12px;background:#0f1626;max-width:85%}
+  .bubble.ai{background:linear-gradient(135deg,rgba(34,211,238,.12),rgba(167,139,250,.12));border:1px solid rgba(34,211,238,.2)}
+  .inputbar{display:flex;gap:10px;margin-top:10px}
+  .inputbar input{flex:1;background:#0f1626;border:1px solid var(--border);color:var(--text);outline:0;border-radius:12px;padding:10px}
+
+  footer{margin-top:20px;color:var(--muted);font-size:12px}
+
+  .hide{display:none}
+
+  @media (max-width: 980px){
+    .app{grid-template-columns:1fr}
+    aside{position:static;height:auto}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside>
+    <div class="logo"><span class="dot"></span> CareNest</div>
+    <nav>
+      <a class="link active" data-view="dashboard" href="#">Dashboard</a>
+      <a class="link" data-view="health" href="#">Health</a>
+      <a class="link" data-view="home" href="#">Smart Home</a>
+      <a class="link" data-view="assistant" href="#">Assistant</a>
+      <a class="link" data-view="settings" href="#">Settings</a>
+    </nav>
+    <div style="height:12px"></div>
+    <div class="credits">
+      <div><b>Tip:</b> Your device states auto-save.</div>
+      <div>© 2025 CareNest</div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main>
+    <div class="topbar">
+      <div class="search"><span>🔎</span><input id="search" placeholder="Search devices, tips, goals…" /></div>
+      <span class="chip">Healthy Home • Beta</span>
+      <button class="btn" id="quickRelax">Instant Relax Mode</button>
+    </div>
+
+    <!-- DASHBOARD -->
+    <section id="view-dashboard" class="view">
+      <div class="grid">
+        <div class="card" style="grid-column: span 4;">
+          <h3>Today’s Readiness</h3>
+          <div class="kpi"><div class="metric" id="readyScore">82</div><small class="muted">/ 100</small></div>
+          <div class="muted" id="readyNote">Good energy. Try a 20-min walk.</div>
+        </div>
+        <div class="card" style="grid-column: span 4;">
+          <h3>Resting Heart Rate</h3>
+          <div class="kpi"><div class="metric" id="rhr">64</div><small class="muted">bpm</small></div>
+          <canvas id="chartRHR" height="120"></canvas>
+        </div>
+        <div class="card" style="grid-column: span 4;">
+          <h3>Home Energy (Today)</h3>
+          <div class="kpi"><div class="metric" id="kwh">7.3</div><small class="muted">kWh</small></div>
+          <canvas id="chartEnergy" height="120"></canvas>
+        </div>
+
+        <div class="card" style="grid-column: span 7;">
+          <h3>Rooms & Devices</h3>
+          <ul class="list" id="deviceList"></ul>
+        </div>
+
+        <div class="card" style="grid-column: span 5;">
+          <h3>Wellness Goals</h3>
+          <ul class="list" id="goalList"></ul>
+          <div class="row" style="margin-top:10px">
+            <button class="btn" id="nudgeWater">+ Water</button>
+            <span class="badge" id="waterBadge">Water: 3 / 8 cups</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HEALTH -->
+    <section id="view-health" class="view hide">
+      <div class="grid">
+        <div class="card" style="grid-column: span 4;">
+          <h3>Steps</h3>
+          <div class="kpi"><div class="metric" id="steps">6234</div><small class="muted">/ 8,000</small></div>
+          <canvas id="chartSteps" height="120"></canvas>
+        </div>
+        <div class="card" style="grid-column: span 4;">
+          <h3>Sleep</h3>
+          <div class="kpi"><div class="metric" id="sleep">7.1</div><small class="muted">hrs</small></div>
+          <div class="muted">Tip: Aim for 7–9 hrs. Wind-down at 10:30 PM.</div>
+        </div>
+        <div class="card" style="grid-column: span 4;">
+          <h3>Stress</h3>
+          <div class="kpi"><div class="metric" id="stress">34</div><small class="muted">/ 100</small></div>
+          <div class="row"><button class="btn" id="breath">Start 1-min Breathing</button><span class="badge">4–4–4 box</span></div>
+        </div>
+
+        <div class="card" style="grid-column: span 7;">
+          <h3>Daily Check-in</h3>
+          <div class="row" style="gap:14px">
+            <label class="badge">Mood: <select id="moodSel">
+              <option>🙂 Good</option><option>😐 Okay</option><option>😟 Low</option>
+            </select></label>
+            <label class="badge">Pain: <select id="painSel">
+              <option>None</option><option>Mild</option><option>Moderate</option>
+            </select></label>
+            <button class="btn" id="saveCheck">Save</button>
+          </div>
+          <footer>Inspired by Baymax: gentle check-ins and actionable nudges.</footer>
+        </div>
+
+        <div class="card" style="grid-column: span 5;">
+          <h3>Hydration</h3>
+          <div class="row"><button class="btn" id="waterPlus">+1 Cup</button><span class="badge" id="waterNow">3 / 8 cups</span></div>
+          <canvas id="chartWater" height="120"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- SMART HOME -->
+    <section id="view-home" class="view hide">
+      <div class="grid">
+        <div class="card" style="grid-column: span 6;">
+          <h3>Room Controls</h3>
+          <ul class="list" id="roomList"></ul>
+        </div>
+        <div class="card" style="grid-column: span 6;">
+          <h3>Energy by Device (kWh)</h3>
+          <canvas id="chartByDevice" height="200"></canvas>
+          <footer>Tip: “Relax Mode” dims lights, cools room, and mutes notifications.</footer>
+        </div>
+      </div>
+    </section>
+
+    <!-- ASSISTANT -->
+    <section id="view-assistant" class="view hide">
+      <div class="grid">
+        <div class="card" style="grid-column: span 7;">
+          <h3>CareNest Assistant</h3>
+          <div class="chat" id="chat"></div>
+          <div class="inputbar">
+            <input id="msg" placeholder="Ask: turn off living room lights, reduce stress, save energy…" />
+            <button class="btn" id="send">Send</button>
+          </div>
+        </div>
+        <div class="card" style="grid-column: span 5;">
+          <h3>Suggested Commands</h3>
+          <ul class="list" id="cmds">
+            <li><span>“Relax mode on”</span><button class="btn small" data-cmd="relax mode on">Try</button></li>
+            <li><span>“Turn off all lights”</span><button class="btn small" data-cmd="turn off all lights">Try</button></li>
+            <li><span>“Lower stress”</span><button class="btn small" data-cmd="lower stress">Try</button></li>
+            <li><span>“Water reminder”</span><button class="btn small" data-cmd="water reminder">Try</button></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="view-settings" class="view hide">
+      <div class="grid">
+        <div class="card" style="grid-column: span 6;">
+          <h3>Theme</h3>
+          <div class="row">
+            <span class="badge">Dark theme only (best for demo)</span>
+          </div>
+        </div>
+        <div class="card" style="grid-column: span 6;">
+          <h3>Data</h3>
+          <div class="row">
+            <button class="btn" id="reset">Reset Demo Data</button>
+            <span class="badge">localStorage</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* -----------------------------
+   Demo Data (saved to localStorage)
+----------------------------------*/
+const storeKey = "carenest-v1";
+const $ = sel => document.querySelector(sel);
+const $$ = sel => document.querySelectorAll(sel);
+
+const defaultState = {
+  health:{
+    rhrSeries: Array.from({length:14},(_,i)=> 66 - Math.round(Math.sin(i)*3) - (i%5===0?2:0)),
+    stepsSeries: Array.from({length:12},()=> 4000+Math.round(Math.random()*5000)),
+    waterSeries: Array.from({length:8},(_,i)=> i<3 ? 1:0),
+    steps: 6234, sleep: 7.1, stress: 34, water:3, readiness: 82
+  },
+  home:{
+    devices:[
+      {id:"lr_light", name:"Living Room Lights", room:"Living Room", type:"light", on:true, kwh:1.2},
+      {id:"ac", name:"AC", room:"Bedroom", type:"ac", on:false, kwh:3.5},
+      {id:"fan", name:"Ceiling Fan", room:"Bedroom", type:"fan", on:true, kwh:0.6},
+      {id:"tv", name:"TV", room:"Living Room", type:"tv", on:false, kwh:0.9},
+      {id:"purifier", name:"Air Purifier", room:"Living Room", type:"air", on:true, kwh:0.7},
+      {id:"heater", name:"Water Heater", room:"Bathroom", type:"heat", on:false, kwh:0.8}
+    ]
+  },
+  goals:[
+    {id:"walk", text:"Walk 8,000 steps", done:false},
+    {id:"water", text:"Drink 8 cups water", done:false},
+    {id:"sleep", text:"Sleep by 11:00 PM", done:false}
+  ],
+  checkins:[]
+};
+
+let state = load() || defaultState;
+save();
+
+function load(){ try{ return JSON.parse(localStorage.getItem(storeKey)); }catch(e){ return null; } }
+function save(){ localStorage.setItem(storeKey, JSON.stringify(state)); }
+
+/* -----------------------------
+   Navigation
+----------------------------------*/
+$$("nav .link").forEach(a=>{
+  a.addEventListener("click",(e)=>{
+    e.preventDefault();
+    const view = a.dataset.view;
+    $$("nav .link").forEach(x=>x.classList.toggle("active", x===a));
+    $$(".view").forEach(v=>v.classList.add("hide"));
+    $("#view-"+view).classList.remove("hide");
+  });
+});
+
+/* -----------------------------
+   Render Helpers
+----------------------------------*/
+function el(tag, props={}, children=[]){
+  const node = Object.assign(document.createElement(tag), props);
+  (Array.isArray(children)?children:[children]).filter(Boolean).forEach(c => {
+    node.appendChild(typeof c==="string" ? document.createTextNode(c) : c);
+  });
+  return node;
+}
+function Switch(isOn){
+  const sw=el("div",{className:"switch"+(isOn?" on":"")});
+  sw.appendChild(el("div",{className:"knob"}));
+  return sw;
+}
+
+/* -----------------------------
+   Dashboard
+----------------------------------*/
+function renderDashboard(){
+  $("#readyScore").textContent = state.health.readiness;
+  $("#rhr").textContent = state.health.rhrSeries.at(-1);
+  $("#kwh").textContent = totalKwh().toFixed(1);
+  $("#waterBadge").textContent = `Water: ${state.health.water} / 8 cups`;
+
+  const list = $("#deviceList"); list.innerHTML="";
+  state.home.devices.slice(0,5).forEach(d=>{
+    const sw = Switch(d.on);
+    sw.addEventListener("click",()=> toggleDevice(d.id, sw));
+    list.appendChild(
+      el("li",{},[
+        el("span",{innerHTML:`${icon(d.type)} ${d.name} <span class="muted">• ${d.room}</span>`}),
+        sw
+      ])
+    );
+  });
+
+  const gl = $("#goalList"); gl.innerHTML="";
+  state.goals.forEach(g=>{
+    const item = el("li",{},[
+      el("span",{textContent:g.text}),
+      el("span",{className:"badge", textContent:g.done?"Done":"Pending"})
+    ]);
+    item.addEventListener("click",()=>{ g.done=!g.done; save(); renderAll(); });
+    gl.appendChild(item);
+  });
+
+  chartRHR(); chartEnergy();
+}
+function chartRHR(){
+  const ctx=$("#chartRHR");
+  new Chart(ctx, {type:"line",
+    data:{labels: state.health.rhrSeries.map((_,i)=>i+1),
+      datasets:[{data:state.health.rhrSeries, tension:.35, borderWidth:2, fill:false}]},
+    options:{plugins:{legend:{display:false}}, scales:{x:{display:false},y:{display:false}}}
+  });
+}
+function chartEnergy(){
+  const ctx=$("#chartEnergy");
+  const hours=[7,9,11,13,15,17,19,21];
+  const data=hours.map(h=> (Math.sin(h/2)*0.5+0.8) + Math.random()*0.5);
+  new Chart(ctx,{type:"bar", data:{labels:hours, datasets:[{data}]},
+    options:{plugins:{legend:{display:false}}, scales:{x:{display:false},y:{display:false}}}
+  });
+}
+
+/* -----------------------------
+   Health
+----------------------------------*/
+function renderHealth(){
+  $("#steps").textContent = state.health.steps;
+  $("#sleep").textContent = state.health.sleep;
+  $("#stress").textContent = state.health.stress;
+  $("#waterNow").textContent = `${state.health.water} / 8 cups`;
+
+  new Chart($("#chartSteps"), {type:"line",
+    data:{labels: state.health.stepsSeries.map((_,i)=>i+1),
+      datasets:[{data:state.health.stepsSeries, tension:.35, borderWidth:2, fill:false}]},
+    options:{plugins:{legend:{display:false}}, scales:{x:{display:false},y:{display:false}}}
+  });
+
+  new Chart($("#chartWater"), {type:"bar",
+    data:{labels: Array.from({length:8},(_,i)=>i+1), datasets:[{data: state.health.waterSeries}]},
+    options:{plugins:{legend:{display:false}}, scales:{x:{display:false},y:{display:false}}}
+  });
+}
+$("#breath").addEventListener("click", ()=>{
+  notify("Assistant","Starting 1-minute box breathing: inhale 4s, hold 4s, exhale 4s. I’ll lower lights.");
+  applyRelax(true);
+});
+$("#saveCheck").addEventListener("click",()=>{
+  const mood=$("#moodSel").value, pain=$("#painSel").value;
+  state.checkins.push({ts:Date.now(), mood, pain});
+  save();
+  notify("Assistant","Noted your check-in. I’ll adapt tips for the evening.");
+});
+$("#waterPlus").addEventListener("click",()=>{ state.health.water=Math.min(8, state.health.water+1); save(); renderAll(); });
+$("#nudgeWater").addEventListener("click",()=>{ state.health.water=Math.min(8, state.health.water+1); save(); renderAll(); });
+
+/* -----------------------------
+   Smart Home
+----------------------------------*/
+function renderHome(){
+  const rooms = groupBy(state.home.devices, d=>d.room);
+  const list=$("#roomList"); list.innerHTML="";
+  Object.entries(rooms).forEach(([room, arr])=>{
+    const ul = el("ul",{className:"list"});
+    arr.forEach(d=>{
+      const sw=Switch(d.on);
+      sw.addEventListener("click",()=> toggleDevice(d.id, sw));
+      ul.appendChild(el("li",{},[
+        el("span",{innerHTML:`${icon(d.type)} ${d.name}`}),
+        sw
+      ]));
+    });
+    const card = el("li",{},[
+      el("span",{innerHTML:`<b>${room}</b> <span class="muted">(${arr.length} devices)</span>`})
+    ]);
+    list.appendChild(card);
+    list.appendChild(el("li",{style:"padding:0"} , ul));
+  });
+
+  // chart by device
+  new Chart($("#chartByDevice"), {type:"bar",
+    data:{labels: state.home.devices.map(d=>d.name),
+      datasets:[{data: state.home.devices.map(d=>d.kwh)}]},
+    options:{plugins:{legend:{display:false}}, scales:{x:{ticks:{display:false}},y:{display:false}}}
+  });
+}
+
+function toggleDevice(id, swEl){
+  const d = state.home.devices.find(x=>x.id===id);
+  d.on=!d.on; swEl.classList.toggle("on", d.on);
+  // save a tiny energy effect
+  d.kwh = Math.max(0, d.kwh + (d.on? 0.1 : -0.1));
+  save(); renderAll();
+}
+
+function totalKwh(){ return state.home.devices.reduce((s,d)=> s + (d.on? d.kwh: d.kwh*0.2), 0); }
+function groupBy(arr, fn){ return arr.reduce((m,x)=>((m[fn(x)]??=[]).push(x),m),{}); }
+function icon(type){
+  const map={light:"💡", ac:"❄️", fan:"🌀", tv:"📺", air:"🌬️", heat:"🔥"};
+  return map[type]||"🔘";
+}
+
+/* -----------------------------
+   Assistant (rule-based demo)
+----------------------------------*/
+function renderAssistant(){
+  const chat=$("#chat"); chat.innerHTML="";
+  say("ai","Hi! I’m CareNest. Ask me to save energy, lower stress, or control devices.");
+}
+
+function say(who, text){
+  const bubble = el("div",{className:"bubble "+(who==="ai"?"ai":""), innerHTML:text});
+  $("#chat").appendChild(bubble);
+  $("#chat").scrollTop = $("#chat").scrollHeight;
+}
+$("#send").addEventListener("click", handleMsg);
+$("#msg").addEventListener("keydown", e=>{ if(e.key==="Enter") handleMsg(); });
+function handleMsg(){
+  const v=$("#msg").value.trim(); if(!v) return;
+  say("me", v); $("#msg").value="";
+  respond(v.toLowerCase());
+}
+function respond(q){
+  if(/relax mode on|relax/.test(q)){ applyRelax(true); return say("ai","Relax mode: dimmed lights, turned on purifier, set AC to cool. Start 1-min breathing?"); }
+  if(/turn off all lights/.test(q)){ toggleAll("light", false); return say("ai","All lights turned off."); }
+  if(/water reminder/.test(q)){ state.health.water=Math.min(8, state.health.water+1); save(); renderAll(); return say("ai","Here’s a sip reminder. Logged +1 cup."); }
+  if(/lower stress|reduce stress/.test(q)){ applyRelax(true); return say("ai","I dimmed the living room and started a calm routine. Try box-breathing 4-4-4."); }
+  if(/status|how am i/.test(q)){ return say("ai",`Readiness ${state.health.readiness}/100, steps ${state.health.steps}, home energy ${totalKwh().toFixed(1)} kWh.`); }
+  if(/turn on|turn off/.test(q)){
+    const on = /turn on/.test(q);
+    const lightTarget = state.home.devices.find(d=> d.type==="light" && /living|hall/.test(q));
+    if(lightTarget){ lightTarget.on = on; save(); renderAll(); return say("ai",`${lightTarget.name} ${on?"on":"off"}.`); }
+  }
+  return say("ai","I can handle relax mode, lights, water reminders, and quick status.");
+}
+
+function applyRelax(enable){
+  // dim lights on, others gentle
+  state.home.devices.forEach(d=>{
+    if(d.type==="light") d.on = enable ? false : d.on;
+    if(d.type==="air") d.on = enable ? true : d.on;
+    if(d.type==="ac")  d.on = enable ? true : d.on;
+  });
+  state.health.stress = Math.max(10, state.health.stress - 5);
+  save(); renderAll();
+}
+function toggleAll(type, on){
+  state.home.devices.forEach(d=>{ if(d.type===type) d.on=on; });
+  save(); renderAll();
+}
+
+/* -----------------------------
+   Search & Quick Actions
+----------------------------------*/
+$("#quickRelax").addEventListener("click", ()=> applyRelax(true));
+$("#search").addEventListener("input", (e)=>{
+  const q = e.target.value.toLowerCase();
+  $$("#deviceList li, #roomList li").forEach(li=>{
+    li.style.display = li.textContent.toLowerCase().includes(q) ? "" : "none";
+  });
+});
+
+/* -----------------------------
+   Settings
+----------------------------------*/
+$("#reset").addEventListener("click", ()=>{
+  localStorage.removeItem(storeKey);
+  state = JSON.parse(JSON.stringify(defaultState));
+  save(); renderAll(); alert("Demo data reset.");
+});
+
+/* -----------------------------
+   Render All
+----------------------------------*/
+function renderAll(){
+  renderDashboard();
+  renderHealth();
+  renderHome();
+  // keep assistant chat content
+}
+renderAll();
+renderAssistant();
+</script>
+</body>
+</html>
